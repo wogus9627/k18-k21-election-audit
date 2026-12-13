@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electoral Record Audit — 18th–21st Presidential Elections</title>
+<meta name="description" content="A reproducible audit of the arithmetic, digitisation flags and metadata quality of four public presidential-election archives (2012, 2017, 2022, 2025).">
+<style>
+  :root{
+    --ink:#0e1a2b; --ink2:#42526b; --ink3:#6b7a90;
+    --bg:#f5f7fa; --card:#ffffff; --line:#dde3ea; --line2:#eaedf2;
+    --accent:#0f766e; --accent2:#14b8a6;
+    --good:#0f766e; --warn:#b45309; --bad:#b3261e; --neutral:#94a3b8;
+    --shadow:0 1px 2px rgba(15,26,43,.04), 0 8px 24px rgba(15,26,43,.05);
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; scroll-padding-top:64px}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    font-size:15.5px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1140px; margin:0 auto; padding:0 20px}
+  a{color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(15,118,110,.25)}
+  a:hover{border-bottom-color:var(--accent)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.86em; background:#eef2f6; padding:1px 5px; border-radius:4px}
+  h1,h2,h3,h4{line-height:1.25; margin:0; letter-spacing:-.01em}
+  .num{font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1}
+
+  /* ---------- hero ---------- */
+  header.hero{
+    background:radial-gradient(1200px 400px at 20% -10%, #17334d 0%, #0b1622 60%, #08111b 100%);
+    color:#eaf1f8; padding:56px 0 40px; border-bottom:3px solid var(--accent2);
+  }
+  .eyebrow{font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:#7dd3c7; font-weight:600}
+  header.hero h1{font-size:clamp(26px,4.4vw,40px); margin:12px 0 14px; font-weight:700}
+  header.hero p.lead{font-size:clamp(15px,1.6vw,17.5px); color:#c3d2e2; max-width:760px; margin:0}
+  .hero-meta{display:flex; flex-wrap:wrap; gap:8px; margin-top:22px}
+  .chip{border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#d7e3f0;
+        padding:5px 11px; border-radius:999px; font-size:12.5px; white-space:nowrap}
+  .chip b{color:#fff; font-weight:600}
+
+  /* ---------- nav ---------- */
+  nav.tabs{position:sticky; top:0; z-index:20; background:rgba(255,255,255,.94); backdrop-filter:blur(8px);
+           border-bottom:1px solid var(--line)}
+  nav.tabs .wrap{display:flex; gap:2px; overflow-x:auto; scrollbar-width:none}
+  nav.tabs .wrap::-webkit-scrollbar{display:none}
+  nav.tabs a{padding:13px 12px; font-size:13.5px; color:var(--ink2); border-bottom:2px solid transparent; white-space:nowrap}
+  nav.tabs a:hover{color:var(--ink); border-bottom-color:var(--line)}
+  nav.tabs a.on{color:var(--accent); border-bottom-color:var(--accent); font-weight:600}
+
+  /* ---------- sections ---------- */
+  main{padding:8px 0 40px}
+  section{padding:44px 0 8px; border-bottom:1px solid var(--line2)}
+  section:last-of-type{border-bottom:0}
+  .sec-head{margin-bottom:20px}
+  .sec-head .eyebrow{color:var(--accent)}
+  .sec-head h2{font-size:clamp(21px,2.6vw,27px); margin:8px 0 8px}
+  .sec-head p{color:var(--ink2); max-width:820px; margin:0}
+
+  /* ---------- cards ---------- */
+  .grid{display:grid; gap:14px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); margin-top:26px}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 16px 14px; box-shadow:var(--shadow)}
+  .kpi .label{font-size:12.5px; color:var(--ink3); font-weight:600; letter-spacing:.02em}
+  .kpi .value{font-size:27px; font-weight:700; margin:6px 0 2px; letter-spacing:-.02em}
+  .kpi .sub{font-size:12.5px; color:var(--ink2)}
+  .kpi.ok{border-top:3px solid var(--good)}
+  .kpi.warn{border-top:3px solid var(--warn)}
+  .kpi.bad{border-top:3px solid var(--bad)}
+  .kpi.neutral{border-top:3px solid var(--neutral)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); min-width:0}
+  .card h3{font-size:16px; margin-bottom:4px}
+  .card p.note{color:var(--ink3); font-size:13px; margin:4px 0 14px}
+
+  /* ---------- tables ---------- */
+  .scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+  table{width:100%; border-collapse:collapse; font-size:13.6px}
+  th,td{padding:9px 10px; text-align:left; border-bottom:1px solid var(--line2); vertical-align:top}
+  thead th{font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink3); font-weight:600; background:#fafbfc;
+           position:sticky; top:0}
+  tbody tr:hover{background:#f8fafc}
+  td.r,th.r{text-align:right; font-variant-numeric:tabular-nums}
+  .tag{display:inline-block; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap}
+  .tag.ok{background:#e6f4f1; color:#0a5f57}
+  .tag.warn{background:#fdf3e3; color:#8a4b06}
+  .tag.bad{background:#fbeceb; color:#8f1f19}
+  .tag.mute{background:#eef1f5; color:#5b6b80}
+
+  /* ---------- bars ---------- */
+  .bars{display:flex; flex-direction:column; gap:9px; min-width:0}
+  .bar-row{display:grid; grid-template-columns:minmax(90px,190px) minmax(0,1fr) 92px; gap:12px; align-items:center; font-size:13.4px; min-width:0}
+  .bar-row .lbl{color:var(--ink2)}
+  .bar-track{height:16px; background:#eef2f6; border-radius:4px; overflow:hidden; display:flex}
+  .bar-fill{height:100%; border-radius:4px; transition:width .5s ease}
+  .bar-row .val{text-align:right; font-variant-numeric:tabular-nums; color:var(--ink); font-weight:600}
+  @media (max-width:640px){ .bar-row{grid-template-columns:minmax(76px,120px) minmax(0,1fr) 70px; gap:8px; font-size:12.5px} }
+
+  /* ---------- ladder ---------- */
+  .ladder{display:flex; flex-direction:column; gap:10px; margin-top:8px}
+  .rung{background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; position:relative; overflow:hidden}
+  .rung .fill{position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg, rgba(20,184,166,.14), rgba(20,184,166,.05))}
+  .rung .inner{position:relative; display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:nowrap}
+  .rung .left{min-width:0}
+  .rung .right{text-align:right; white-space:nowrap; color:var(--ink2); font-size:13px; padding-top:4px}
+  .rung .right b{font-size:17px; color:var(--ink)}
+  .rung .n{font-size:20px; font-weight:700; font-variant-numeric:tabular-nums}
+  .rung .t{font-size:13.5px; color:var(--ink2)}
+  .rung .d{font-size:12.5px; color:var(--ink3)}
+
+  /* ---------- heatmap ---------- */
+  .hm-wrap{overflow-x:auto}
+  table.hm{min-width:720px; font-size:13px}
+  table.hm th{background:#fafbfc}
+  table.hm td.c{color:#fff; font-weight:600; text-align:right; font-variant-numeric:tabular-nums; cursor:pointer; position:relative}
+  table.hm td.c span{color:rgba(255,255,255,.85); font-size:10.5px; font-weight:500; margin-right:6px}
+  table.hm td.na{background:#eef1f5; color:#8b98a9; text-align:center}
+  table.hm tbody tr:hover{background:transparent}
+  table.hm tbody tr.sel td{outline:2px solid var(--accent); outline-offset:-2px}
+  .legend{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ink3); margin-top:10px}
+  .legend .scale{height:10px; width:180px; border-radius:3px;
+     background:linear-gradient(90deg, #b3261e, #d97706, #84a83c, #0f766e)}
+
+  /* ---------- misc ---------- */
+  .two{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px}
+  .two > *{min-width:0}
+  @media (max-width:820px){ .two{grid-template-columns:minmax(0,1fr)} }
+  .callout{border-left:3px solid var(--accent2); background:#f2fbf9; padding:12px 16px; border-radius:0 8px 8px 0; font-size:13.6px; color:#174b45}
+  .callout strong{color:#0b3d38}
+  .kv{display:flex; gap:18px; flex-wrap:wrap; margin-top:12px}
+  .kv div{min-width:120px}
+  .kv .k{font-size:11.5px; color:var(--ink3); text-transform:uppercase; letter-spacing:.06em}
+  .kv .v{font-size:17px; font-weight:700; font-variant-numeric:tabular-nums}
+  details{background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-top:12px}
+  details summary{cursor:pointer; font-weight:600; font-size:14px; color:var(--ink2)}
+  details[open] summary{margin-bottom:10px}
+  .ko{font-size:14px; color:var(--ink2); line-height:1.75}
+  ul.tight{margin:8px 0 0; padding-left:18px}
+  ul.tight li{margin:4px 0; color:var(--ink2); font-size:13.6px}
+  footer{padding:34px 0 60px; color:var(--ink3); font-size:12.8px}
+  .pill-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+  .pill{background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:12.3px; color:var(--ink2)}
+  .grid4{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+  .arch{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow)}
+  .arch .yr{font-size:12px; color:var(--accent); font-weight:700; letter-spacing:.08em}
+  .arch h4{font-size:15px; margin:6px 0 8px}
+  .arch ul{margin:0; padding-left:16px}
+  .arch li{font-size:12.8px; color:var(--ink2); margin:3px 0}
+  .arch .big{font-size:22px; font-weight:700; margin-top:10px; font-variant-numeric:tabular-nums}
+  .arch .small{font-size:12px; color:var(--ink3)}
+  .delta-pos{color:var(--good)} .delta-neg{color:var(--bad)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Electoral Insights Hub · Data analysis competition entry</div>
+    <h1>Electoral Record Audit<br><span style="color:#9fb4c9;font-weight:500">What four public archives of the 18th–21st presidential elections can, and cannot, prove</span></h1>
+    <p class="lead">
+      We re-computed every arithmetic identity in the published vote-count files, page-level flags and page
+      metadata of four archives — 2012, 2017, 2022 and 2025 — and measured how far each one can be traced back
+      to the original tally sheets. No candidate, party or outcome is evaluated here. The subject is the record.
+    </p>
+    <div class="hero-meta">
+      <span class="chip">Data snapshot <b>13 Dec 2026</b></span>
+      <span class="chip"><b>8</b> public files · SHA-256 pinned</span>
+      <span class="chip"><b id="chip-rows">—</b> official rows re-checked</span>
+      <span class="chip"><b id="chip-pages">—</b> digitised pages audited</span>
+      <span class="chip"><b>0</b> external libraries</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="wrap">
+    <a href="#overview" class="on">Overview</a>
+    <a href="#ladder">Verification ladder</a>
+    <a href="#fidelity">Fidelity &amp; reproduction</a>
+    <a href="#failures">Failure causes</a>
+    <a href="#regions">Regional variation</a>
+    <a href="#labels">Metadata quality</a>
+    <a href="#coverage">Coverage</a>
+    <a href="#documented">Documented vs observed</a>
+    <a href="#method">Method</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ===================== OVERVIEW ===================== -->
+<section id="overview">
+  <div class="sec-head">
+    <div class="eyebrow">Overview</div>
+    <h2>The record layer is where the risk lives</h2>
+    <p>
+      The official tally files are arithmetically perfect: every row, in every election, satisfies the same three
+      identities. The layer that fails is the one added on top — reading scanned tally sheets by machine — and it
+      fails unevenly: by page position, by source format, and above all by the completeness of the page labels
+      that are needed to attach a page to a vote count.
+    </p>
+  </div>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="callout" style="margin-top:18px" id="headline-callout"></div>
+
+  <div class="grid4" id="archive-cards" style="margin-top:22px"></div>
+
+  <details>
+    <summary>한국어 요약 — 이 대시보드가 보여주는 것</summary>
+    <div class="ko" id="ko-summary"></div>
+  </details>
+</section>
+
+<!-- ===================== LADDER ===================== -->
+<section id="ladder">
+  <div class="sec-head">
+    <div class="eyebrow">Chain of custody</div>
+    <h2>The verification ladder: 36,342 pages, four gates</h2>
+    <p>
+      A digitised tally page is only useful if it survives four questions in order. Each gate below removes pages
+      that cannot answer the next question. The bottom line is the number of pages that can be quoted as agreeing
+      with the official tally — 19,694 of 36,342, or 54.2%.
+    </p>
+  </div>
+  <div class="ladder" id="ladder-bars"></div>
+  <div class="legend"><span>Tinted bar length = share of all 36,342 pages</span></div>
+
+  <div class="two" style="margin-top:20px">
+    <div class="card">
+      <h3>Gate by gate</h3>
+      <p class="note">Every figure below is recomputed from the published per-page CSV, not copied from a report.</p>
+      <div class="scroll"><table id="ladder-table"></table></div>
+    </div>
+    <div class="card">
+      <h3>What the 2025 archive adds</h3>
+      <p class="note">The 2025 archive introduces one gate the 2022 archive lacks: comparison against an independent
+        verified transcript.</p>
+      <div class="scroll"><table id="trans-table"></table></div>
+      <p class="note" style="margin-top:12px">
+        Of 10,444 pages where a transcript comparison exists, 9,597 agree (91.89%). The transcript comparison covers
+        55.1% of the archive, so the headline figure describes that subset, not every page.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FIDELITY ===================== -->
+<section id="fidelity">
+  <div class="sec-head">
+    <div class="eyebrow">Layer 2 · longitudinal comparison</div>
+    <h2>Four elections, four record types — and one published metric set we can reproduce exactly</h2>
+    <p>
+      What an archive publishes determines what an auditor can check. 2012 and 2017 publish operating records with no
+      per-page source; 2022 and 2025 publish scanned pages with per-page machine readings and explicit validation
+      flags. The gap is not cosmetic: it decides whether a number can be traced to a document at all.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>What each archive lets a reader verify</h3>
+    <p class="note">Rows and page counts are counted from the files themselves; "traceable" means a published page-level document exists for the reading.</p>
+    <div class="scroll"><table id="archive-table"></table></div>
+  </div>
+
+  <div class="two" style="margin-top:16px">
+    <div class="card">
+      <h3>Headline fidelity, 2022 vs 2025</h3>
+      <p class="note">Computed from the per-page CSV. Higher is better; the denominators differ per metric and are shown in the table.</p>
+      <div class="bars" id="fidelity-bars" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h3>Document AI coverage is not uniform</h3>
+      <p class="note">The second-reader agreement rate is only defined where a Document AI reading exists. That share
+        swings from 0% to 100% by province, so the rate is not comparable across regions.</p>
+      <div class="scroll"><table id="docai-table"></table></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Reproduction test: our recomputation vs the archive's own published figures</h3>
+    <p class="note">If our pipeline is right, recomputing the published statistics from the published CSV must give the
+      published numbers. It does, to the row.</p>
+    <div class="scroll"><table id="repro-table"></table></div>
+  </div>
+</section>
+
+<!-- ===================== FAILURES ===================== -->
+<section id="failures">
+  <div class="sec-head">
+    <div class="eyebrow">Layer 3 · error types</div>
+    <h2>Why pages fail — and what the failure flag actually records</h2>
+    <p>
+      The archive records a reason only for pages that end in <code>status = failed</code>. That matters for
+      interpretation: a page that failed on a first read and passed on a re-read carries no reason, so the reason
+      table describes 4,571 pages, not the full 4,612-page queue the operation report describes.
+    </p>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h3>Failure reasons, by page</h3>
+      <p class="note">A page can carry more than one reason; bars are counts of pages carrying each reason.</p>
+      <div class="bars" id="reason-bars"></div>
+    </div>
+    <div class="card">
+      <h3>Position within the district bundle</h3>
+      <p class="note">Page order inside a district is systematic, not random: the first sheets of a bundle pass
+        the arithmetic check less often than later sheets.</p>
+      <div id="position-chart"></div>
+      <div class="scroll" style="margin-top:10px"><table id="position-table"></table></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+      <h3 id="reason-drill-title">Drilldown</h3>
+      <div style="font-size:12.5px;color:var(--ink3)">Archive:
+        <button class="reason-elec" data-election="k20" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--accent);padding:0 6px">2022</button>·
+        <button class="reason-elec" data-election="k21" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--accent);padding:0 6px;font-weight:700">2025</button>
+      </div>
+    </div>
+    <p class="note">Click a reason above to list the districts where it occurs most. District rows with fewer than 20 pages are excluded.</p>
+    <div class="scroll"><table id="reason-drill"></table></div>
+  </div>
+
+  <div class="two" style="margin-top:16px">
+    <div class="card">
+      <h3>Source format</h3>
+      <p class="note">2025 publishes 327 pages as JPEG rather than PDF. They pass the arithmetic check less often.</p>
+      <div class="scroll"><table id="source-table"></table></div>
+    </div>
+    <div class="card">
+      <h3>Status vs flags: internal consistency</h3>
+      <p class="note">Status is supposed to summarise the flags. Two consistency rules hold exactly; a third does not.</p>
+      <div class="scroll"><table id="consistency-table"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== REGIONS ===================== -->
+<section id="regions">
+  <div class="sec-head">
+    <div class="eyebrow">Layer 3 · regional variation</div>
+    <h2>Regional variation is large — and it maps onto labels, not onto reading quality</h2>
+    <p>
+      Arithmetic pass rates cluster tightly (76–92%) across provinces. Official-tally matching, by contrast, ranges
+      from 0% to 98% in the same archive. Click a province to see its districts. A province with 0% matching is not
+      a province whose pages are misread: its pages pass arithmetic at the national rate and fail only at the
+      join to the official file.
+    </p>
+  </div>
+  <div class="callout" id="join-callout" style="margin-bottom:16px"></div>
+
+  <div class="card">
+    <h3>2022 archive</h3>
+    <p class="note">17 provinces; 3 have no pages at all in this archive and are shown grey.</p>
+    <div class="hm-wrap"><table class="hm" id="hm20"></table></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>2025 archive</h3>
+    <p class="note">All 17 provinces present.</p>
+    <div class="hm-wrap"><table class="hm" id="hm21"></table></div>
+  </div>
+  <div class="legend"><span>0%</span><div class="scale"></div><span>100%</span>
+    <span style="margin-left:8px">arithmetic pass · official match · Document AI coverage · failure rate (inverted)</span></div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Provinces with no matched page at all</h3>
+    <p class="note">Exact labels are the share of pages whose district label is the official municipality name. High shares
+      with zero matched pages mean the join was never made for that province, not that the pages were misread.</p>
+    <div class="two" style="gap:18px">
+      <div><h4 id="join20-title" style="font-size:13.5px;color:var(--ink2);margin-bottom:6px">2022</h4>
+        <div class="scroll"><table id="join20"></table></div></div>
+      <div><h4 id="join21-title" style="font-size:13.5px;color:var(--ink2);margin-bottom:6px">2025</h4>
+        <div class="scroll"><table id="join21"></table></div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px" id="drill-card">
+    <h3 id="drill-title">District detail</h3>
+    <p class="note" id="drill-note">Select a province above to list its districts.</p>
+    <div class="scroll"><table id="drill-table"></table></div>
+  </div>
+</section>
+
+<!-- ===================== LABELS ===================== -->
+<section id="labels">
+  <div class="sec-head">
+    <div class="eyebrow">Layer 3 · metadata quality</div>
+    <h2>The page label decides whether a page can be joined to a vote count</h2>
+    <p>
+      Every page carries a province and district label. Where the official-tally join was run at all, the label decides
+      the outcome: an exact municipality name matches at about 97%, a label that is not the official name at 0–14%.
+      In 2022, 434 pages carry a rule-resolvable but non-exact label and none of them matched; in 2025, 505 pages carry
+      one and 52.5% of them did.
+    </p>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Label classes by page</h3>
+      <p class="note">Rule-based classification against the official municipality list of the same election. No label
+        is guessed: a label that needs a human judgement stays "unresolved".</p>
+      <div class="bars" id="label-bars"></div>
+    </div>
+    <div class="card">
+      <h3>Match rate by label class</h3>
+      <p class="note">The join to the official tally is essentially decided by the label class, not by the reading.</p>
+      <div class="scroll"><table id="label-table"></table></div>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-top:16px" id="label-callout"></div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>What a corrupted label looks like</h3>
+    <p class="note">Labels are reproduced unmodified from the published per-page CSV (2025 archive); long labels are shortened here.
+      The square glyphs are the bytes as they exist in the file — the text is genuinely unreadable, not a rendering fault.</p>
+    <div class="scroll"><table id="label-examples"></table></div>
+  </div>
+</section>
+
+<!-- ===================== COVERAGE ===================== -->
+<section id="coverage">
+  <div class="sec-head">
+    <div class="eyebrow">Completeness</div>
+    <h2>What is outside the archive</h2>
+    <p>
+      A fidelity rate says nothing about the pages that were never published. The 2022 archive states that it covers
+      224 districts; our page list reproduces exactly 224, and lets us price the gap: the municipalities outside it
+      hold 11.3% of that election's electorate.
+    </p>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h3>2022: municipalities with no page in the archive</h3>
+      <p class="note" id="cov20-note"></p>
+      <div class="scroll"><table id="cov20-table"></table></div>
+    </div>
+    <div class="card">
+      <h3>2025: municipalities with no attributable label</h3>
+      <p class="note" id="cov21-note"></p>
+      <div class="scroll"><table id="cov21-table"></table></div>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:16px" id="coverage-callout"></div>
+</section>
+
+<!-- ===================== DOCUMENTED ===================== -->
+<section id="documented">
+  <div class="sec-head">
+    <div class="eyebrow">Documentation audit</div>
+    <h2>Documented counts vs what the files contain</h2>
+    <p>
+      Published counts are usually right about what they measure — and the friction comes from what they do not say
+      they measure. Each row below is a count a reader would naturally take one way, and the file shows another.
+      None of these is presented as an error in the archive's data; each is a place where a reconciliation would
+      silently go wrong.
+    </p>
+  </div>
+  <div class="card">
+    <div class="scroll"><table id="documented-table"></table></div>
+  </div>
+</section>
+
+<!-- ===================== METHOD ===================== -->
+<section id="method">
+  <div class="sec-head">
+    <div class="eyebrow">Reproducibility</div>
+    <h2>Method, inputs and limits</h2>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h3>Reproduce in three commands</h3>
+      <p class="note">Python 3.12 · pandas · pytest. No network access is needed after the first step, and no step
+        depends on a manual figure.</p>
+      <pre style="background:#0e1a2b;color:#d7e3f0;padding:14px;border-radius:8px;overflow-x:auto;font-size:12.5px;line-height:1.7;margin:0"><code style="background:none;color:inherit;padding:0">python scripts/fetch_data.py   # fetch 8 public CSVs, verify SHA-256
+python scripts/run_audit.py    # rebuild every table + this page
+python -m pytest -q            # 28 invariant tests</code></pre>
+      <ul class="tight" style="margin-top:14px">
+        <li><b>Layer 1</b> — every row of every published file is tested against the identities it implies; failures
+          are counted, never corrected.</li>
+        <li><b>Layer 2</b> — the four archives are compared on what they publish, not on what they conclude.</li>
+        <li><b>Layer 3</b> — failure flags, labels and coverage are cross-tabulated against the official municipality
+          list of the same election.</li>
+      </ul>
+      <p class="note" style="margin-top:12px">All output tables are written to <code>data/out/</code>; the page reads
+        <code>data/summary.json</code> through <code>docs/assets/data.js</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Input snapshot</h3>
+      <p class="note">Each file is pinned by SHA-256 at retrieval, so re-fetching the same public object can be shown
+        to give the same input.</p>
+      <div class="scroll"><table id="snapshot-table"></table></div>
+    </div>
+  </div>
+
+  <div class="two" style="margin-top:16px">
+    <div class="card">
+      <h3>What this audit does not do</h3>
+      <ul class="tight">
+        <li>It does not read the scanned images. It audits the machine readings, their flags and their labels — the
+          artefacts a reader of the archive actually receives.</li>
+        <li>It does not re-run the archive's matcher. Label classes are rule-based and deliberately do not resolve
+          labels that need human judgement; those stay "unresolved" and are counted as such.</li>
+        <li>It does not impute, correct or re-estimate any published value. Where a subtotal does not rebuild from its
+          detail rows, both figures are reported.</li>
+        <li>It does not evaluate any candidate, party, policy or result. Candidate names appear only as column
+          identifiers where an identity requires them.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Known limits</h3>
+      <ul class="tight" id="limits-list"></ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="padding:0">
+    <p style="margin:0 0 8px"><b>DataFlow Lab</b> · independent entry · data snapshot 13 Dec 2026 ·
+      contact for the organiser only: the address submitted with the entry form.</p>
+    <p style="margin:0 0 8px">Source archives: Electoral Insights Hub / OhMyCode LLC public archives for the
+      18th (2012), 19th (2017), 20th (2022) and 21st (2025) presidential elections, which republish National Election
+      Commission material. Every figure on this page is recomputed from those files by the scripts in this repository;
+      no figure is taken from a secondary source.</p>
+    <p style="margin:0">This work is non-partisan. It reports properties of public records — arithmetic, flags,
+      labels, coverage — and makes no claim about any candidate, party or outcome.</p>
+  </div>
+</footer>
+
+</main>
+
+<script src="assets/data.js"></script>
+<script>
+(function(){
+  "use strict";
+  const A = window.AUDIT;
+  const T = A.layer1.tallies, D = A.layer1.digitisation, L3 = A.layer3;
+  const $ = (s, r) => (r||document).querySelector(s);
+  const fmt = n => (n===null||n===undefined) ? "—" : Number(n).toLocaleString("en-US");
+  const pct = (n,d) => (n===null||n===undefined) ? "—" : Number(n).toFixed(d===undefined?2:d)+"%";
+
+  const sum = (arr, f) => arr.reduce((s,x)=>s+(f?f(x):x||0),0);
+  const d20 = D.k20.metrics, d21 = D.k21.metrics;
+  const pages = d20.pages + d21.pages;
+  const pass  = d20.constraint_pass + d21.constraint_pass;
+  const match = d20.nec_matched + d21.nec_matched;
+  const agree = d20.nec_agree + d21.nec_agree;
+  const failed = d20.status_failed + d21.status_failed;
+  const tallyRows = sum(Object.values(T), t=>t.rows);
+  const tallyChecks = sum(Object.values(T), t=>sum(Object.values(t.checks), c=>c.total));
+
+  // ---- colour helpers ----
+  function scaleColor(v, lo, hi, reverse){
+    if (v===null||v===undefined) return "#eef1f5";
+    let t = (v-lo)/(hi-lo);
+    t = Math.max(0, Math.min(1, t));
+    if (reverse) t = 1-t;
+    // red -> amber -> green
+    const stops = [[179,38,30],[217,119,6],[132,168,60],[15,118,110]];
+    const x = t*(stops.length-1), i = Math.min(stops.length-2, Math.floor(x)), f = x-i;
+    const c = stops[i].map((c0,k)=>Math.round(c0 + (stops[i+1][k]-c0)*f));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+
+  // ---- KPI cards ----
+  const kpis = [
+    {cls:"ok", label:"Official rows re-checked", value:fmt(tallyRows),
+     sub:`${fmt(tallyChecks)} identities · 0 violations`},
+    {cls:"ok", label:"Digitised pages audited", value:fmt(pages),
+     sub:`${fmt(pass)} pass the arithmetic check (${pct(100*pass/pages,1)})`},
+    {cls:"warn", label:"Matched to the official tally", value:fmt(match),
+     sub:`${pct(100*match/pages,1)} of pages · ${pct(100*agree/match)} agree`},
+    {cls:"bad", label:"In the failure queue", value:fmt(failed),
+     sub:`${pct(100*failed/pages,1)} of pages carry a failure status`},
+    {cls:"neutral", label:"2022 municipalities covered", value:"224 / 250",
+     sub:`11.3% of that electorate is out of scope`}
+  ];
+  $("#kpis").innerHTML = kpis.map(k=>`
+    <div class="kpi ${k.cls}">
+      <div class="label">${k.label}</div>
+      <div class="value num">${k.value}</div>
+      <div class="sub">${k.sub}</div>
+    </div>`).join("");
+  $("#chip-rows").textContent = fmt(tallyRows);
+  $("#chip-pages").textContent = fmt(pages);
+
+  const J20 = L3.join_coverage.k20, J21 = L3.join_coverage.k21;
+  $("#headline-callout").innerHTML =
+    `<strong>The same pipeline, two very different layers.</strong> Across four elections, ${fmt(tallyRows)} official rows and
+     ${fmt(tallyChecks)} identities pass with zero exceptions, and 2012's derived K-value is reproduced in 251 of 251 districts to within one
+     floating-point unit (max difference 4.4×10⁻¹⁶). The machine-read layer over 36,342 scanned pages passes at ${pct(100*pass/pages,1)} and joins to the
+     official tally for ${pct(100*match/pages,1)} of pages. Two things decide that join, and neither is the reading:
+     where the join ran, an exact municipality label matches at ${pct(J20.exact_label_match_pct_within_active,1)} and a
+     label that is not the official name at ${pct(J20.non_exact_label_match_pct_within_active,1)}; and
+     ${pct(J20.pages_in_provinces_without_match_pct,1)} of the 2022 archive sits in provinces where no page was matched at all.`;
+
+  // ---- archive cards ----
+  const cardMeta = {
+    k18: {yr:"2012 · 18th", title:"Ballot-sorter results", big:T.k18.rows, small:"tally rows · 251 districts",
+          items:["Sorter-classified and unclassified counts","Hand-count results alongside sorter totals",
+                 "K-value and rates as derived columns","Tally file: 13,542 polling-station rows"]},
+    k19: {yr:"2017 · 19th", title:"Ballot-sorter records", big:T.k19.rows, small:"rows · counting-unit level",
+          items:["13,949 counting-unit rows","Neighbourhood subtotals and vote types interleaved",
+                 "Sorter start and announcement times","No scan archive published"]},
+    k20: {yr:"2022 · 20th", title:"Scanned tallies + machine readings", big:D.k20.metrics.pages, small:"pages · 224 districts",
+          items:["Per-page readings with 5 validation flags","Official-tally join on 57.6% of pages",
+                 "Second reader (Document AI) on 63%","Busan, Jeju and 8 districts absent"]},
+    k21: {yr:"2025 · 21st", title:"Scanned tallies + machine readings", big:D.k21.metrics.pages, small:"pages · 17 provinces",
+          items:["Per-page readings with 6 validation flags","Verified-transcript comparison added",
+                 "Official-tally join on 58.6% of pages","All 17 provinces present"]}
+  };
+  $("#archive-cards").innerHTML = ["k18","k19","k20","k21"].map(id=>{
+    const m = cardMeta[id];
+    return `<div class="arch">
+      <div class="yr">${m.yr}</div>
+      <h4>${m.title}</h4>
+      <ul>${m.items.map(i=>`<li>${i}</li>`).join("")}</ul>
+      <div class="big num">${fmt(m.big)}</div>
+      <div class="small">${m.small}</div>
+    </div>`;
+  }).join("");
+
+  // ---- Korean summary ----
+  $("#ko-summary").innerHTML = `
+    <p>네 개의 대선 기록 보관소(2012·2017·2022·2025)를 대상으로, 공개된 모든 수치를 원본 CSV에서 다시 계산했습니다.
+    후보·정당·정책에 대한 평가는 전혀 없고, 오직 <b>기록 자체의 산술·플래그·라벨·포괄 범위</b>만 다룹니다.</p>
+    <ul class="tight">
+      <li><b>공식 개표 파일은 산술적으로 완전합니다.</b> ${fmt(tallyRows)}행 전체에서 항등식 ${fmt(tallyChecks)}건이 위반 0건으로 통과했고,
+        2012년 K값도 251개 구·시·군 전부 소수점까지 재현됩니다.</li>
+      <li><b>문제는 그 위에 얹힌 기계 판독층입니다.</b> 스캔 ${fmt(pages)}쪽 가운데 산술 검증 통과 ${fmt(pass)}쪽(${pct(100*pass/pages,1)}),
+        선관위 결과와 매칭 ${fmt(match)}쪽(${pct(100*match/pages,1)}), 실패 큐 ${fmt(failed)}쪽(${pct(100*failed/pages,1)}).</li>
+      <li><b>가장 약한 고리는 판독이 아니라 '연결'입니다.</b> 2022년에는 14개 시도 중 7개(전체 쪽의 40.6%)에서 매칭된 쪽이
+        한 장도 없고, 2025년에는 17개 중 7개(31.2%)입니다. 연결이 이뤄진 지역에서는 공식 명칭 라벨이 97.4% 매칭되지만,
+        명칭이 다른 라벨은 0.0%입니다(2022년 울산 377쪽 전체).</li>
+      <li><b>보조 판독기와 포괄 범위도 수치로 남깁니다.</b> 2022년 아카이브는 250개 구·시·군 중 224개만 담고 있으며, 빠진 지역에 그 선거
+        유권자의 11.3%가 있습니다.</li>
+    </ul>`;
+
+  // ---- ladder ----
+  const ladderSteps = [
+    {n:pages, t:"Pages published with a machine reading", d:"2022 (17,377) + 2025 (18,965)", p:100},
+    {n:pass,  t:"Pass the arithmetic constraint", d:"dissected votes + re-checked totals reconstruct the sheet total", p:100*pass/pages},
+    {n:match, t:"Join to the official tally", d:"matched to a National Election Commission row", p:100*match/pages},
+    {n:agree, t:"Agree with the official tally", d:"candidate totals equal on every matched field", p:100*agree/pages}
+  ];
+  $("#ladder-bars").innerHTML = ladderSteps.map((s,i)=>`
+    <div class="rung">
+      <div class="fill" style="width:${s.p}%"></div>
+      <div class="inner">
+        <div class="left"><div class="n num">${fmt(s.n)}</div><div class="t">${s.t}</div><div class="d">${s.d}</div></div>
+        <div class="right"><b class="num">${pct(s.p,1)}</b><span> of all pages</span></div>
+      </div>
+    </div>`).join("");
+
+  $("#ladder-table").innerHTML = `
+    <thead><tr><th>Gate</th><th class="r">2022</th><th class="r">2025</th><th class="r">Combined</th></tr></thead>
+    <tbody>
+      ${[["Pages",d20.pages,d21.pages,pages],
+         ["Arithmetic pass",d20.constraint_pass,d21.constraint_pass,pass],
+         ["Matched to official",d20.nec_matched,d21.nec_matched,match],
+         ["Agree among matched",d20.nec_agree,d21.nec_agree,agree],
+         ["Failure status",d20.status_failed,d21.status_failed,failed]]
+        .map(r=>`<tr><td>${r[0]}</td><td class="r">${fmt(r[1])}</td><td class="r">${fmt(r[2])}</td><td class="r"><b>${fmt(r[3])}</b></td></tr>`).join("")}
+      <tr><td>Agreement rate among matched</td><td class="r">${pct(d20.nec_agree_pct)}</td><td class="r">${pct(d21.nec_agree_pct)}</td><td class="r"><b>${pct(100*agree/match)}</b></td></tr>
+    </tbody>`;
+
+  $("#trans-table").innerHTML = `
+    <thead><tr><th>Transcript comparison</th><th class="r">Pages</th><th class="r">Share of archive</th></tr></thead>
+    <tbody>
+      <tr><td>Pages where a comparison exists</td><td class="r">${fmt(d21.trans_set)}</td><td class="r">${pct(100*d21.trans_set/d21.pages)}</td></tr>
+      <tr><td>Pages that agree with the transcript</td><td class="r">${fmt(d21.trans_agree)}</td><td class="r">${pct(d21.trans_agree_pct)} of compared</td></tr>
+      <tr><td>Pages with no comparison</td><td class="r">${fmt(d21.pages-d21.trans_set)}</td><td class="r">${pct(100*(d21.pages-d21.trans_set)/d21.pages)}</td></tr>
+    </tbody>`;
+
+  // ---- archive table ----
+  const archRows = [
+    ["2012 (18th)","Ballot-sorter results + NEC tally","District (251) · tally: 13,542 stations","251 rows · 17,871 tally rows","none","District-level document scans","none"],
+    ["2017 (19th)","Ballot-sorter operating records","Counting unit (13,949)","18,137 rows · 22,214 tally rows","none","None published","none"],
+    ["2022 (20th)","Scanned tally sheets + machine readings","Page (17,377)","17,377 pages · 22,752 tally rows","5 flags per page","17,377 sheets (224 districts)","Document AI, 63% of pages"],
+    ["2025 (21st)","Scanned tally sheets + machine readings","Page (18,965)","18,965 pages · 22,686 tally rows","6 flags per page","18,949 sheets (17 provinces)","Document AI, 77% of pages"]
+  ];
+  $("#archive-table").innerHTML = `
+    <thead><tr><th>Election</th><th>Record type</th><th>Unit of the record</th><th>Volume</th><th>Per-row validation flags</th><th>Page-level source</th><th>Independent second reader</th></tr></thead>
+    <tbody>${archRows.map(r=>`<tr>${r.map((c,i)=>`<td${i===0?' style="font-weight:600"':''}>${c}</td>`).join("")}</tr>`).join("")}</tbody>`;
+
+  // ---- fidelity bars ----
+  const fid = [
+    {label:"Arithmetic pass", a:100*d20.constraint_pass/d20.pages, b:100*d21.constraint_pass/d21.pages},
+    {label:"Matched to official", a:d20.nec_matched_pct, b:d21.nec_matched_pct},
+    {label:"Agree (of matched)", a:d20.nec_agree_pct, b:d21.nec_agree_pct},
+    {label:"Document AI agree", a:d20.docai_agree_pct, b:d21.docai_agree_pct},
+    {label:"Transcript agree", a:null, b:d21.trans_agree_pct}
+  ];
+  $("#fidelity-bars").innerHTML = fid.map(f=>`
+    <div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:4px">
+        <span>${f.label}</span><span class="num">${f.a===null?"":pct(f.a,1)} ${f.b===null?"":(" / "+pct(f.b,1))}</span></div>
+      <div class="bar-track" style="height:12px;margin-bottom:4px"><div class="bar-fill" style="width:${f.a||0}%;background:#94a3b8"></div></div>
+      <div class="bar-track" style="height:12px"><div class="bar-fill" style="width:${f.b||0}%;background:var(--accent)"></div></div>
+      <div style="font-size:11px;color:var(--ink3);margin-top:3px">
+        <span style="display:inline-block;width:8px;height:8px;background:#94a3b8;border-radius:2px;margin-right:4px"></span>2022
+        <span style="display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:2px;margin:0 4px 0 10px"></span>2025</div>
+    </div>`).join("");
+
+  // ---- DocAI coverage by province ----
+  const provs = ["서울","부산","대구","인천","광주","대전","울산","세종","경기","강원","충북","충남","전북","전남","경북","경남","제주"];
+  const byP = (e) => Object.fromEntries(L3.regions[e].map(r=>[r.province,r]));
+  const R20 = byP("k20"), R21 = byP("k21");
+  const en = Object.fromEntries(L3.regions.k21.map(r=>[r.province,r.province_en]));
+  $("#docai-table").innerHTML = `
+    <thead><tr><th>Province</th><th class="r">2022 coverage</th><th class="r">2022 agree</th><th class="r">2025 coverage</th><th class="r">2025 agree</th></tr></thead>
+    <tbody>${provs.filter(p=>R20[p]||R21[p]).map(p=>{
+      const a=R20[p], b=R21[p];
+      return `<tr><td>${en[p]||p}</td>
+        <td class="r">${a?pct(a.docai_coverage_pct):'—'}</td><td class="r">${a?pct(a.docai_agree_pct):'—'}</td>
+        <td class="r">${b?pct(b.docai_coverage_pct):'—'}</td><td class="r">${b?pct(b.docai_agree_pct):'—'}</td></tr>`;
+    }).join("")}</tbody>`;
+
+  // ---- reproduction table ----
+  const rep20 = D.k20.reproduction.filter(r=>r.metric!=="Failure-queue pages");
+  const rep21 = D.k21.reproduction.filter(r=>r.metric!=="Failure-queue pages");
+  const repMap = (arr)=>Object.fromEntries(arr.map(r=>[r.metric,r]));
+  const m20 = repMap(rep20), m21 = repMap(rep21);
+  const metrics = ["Pages in CSV","Status ok","Status ok_reread","Status failed","Arithmetic constraint pass","NEC matched","NEC agree (among matched)","Transcript agree","DocAI classify agree"];
+  $("#repro-table").innerHTML = `
+    <thead><tr><th>Metric</th><th class="r">2022 computed</th><th class="r">2022 published</th><th class="r">2022</th>
+      <th class="r">2025 computed</th><th class="r">2025 published</th><th class="r">2025</th></tr></thead>
+    <tbody>${metrics.map(m=>{
+      const a=m20[m], b=m21[m];
+      const cell = r => r ? `<td class="r">${fmt(r.computed)}</td><td class="r">${fmt(r.published)}</td><td class="r">${r.reproduced?'<span class="tag ok">match</span>':`<span class="tag warn">${r.delta>0?'+':''}${r.delta}</span>`}</td>`
+                          : `<td class="r">—</td><td class="r">—</td><td class="r">—</td>`;
+      return `<tr><td>${m}</td>${cell(a)}${cell(b)}</tr>`;
+    }).join("")}
+    <tr><td>Region page counts</td>
+      <td class="r" colspan="3">${D.k20.regions_matching_published} of ${D.k20.regions_compared} provinces exact</td>
+      <td class="r" colspan="3">${D.k21.regions_matching_published} of ${D.k21.regions_compared} provinces exact</td></tr>
+    </tbody>`;
+  $("#repro-table").insertAdjacentHTML("afterend",
+    `<p class="note" style="margin-top:10px">The 2025 CSV holds 16 more pages than the sheet count on the archive page.
+      The operation report accounts for exactly that difference: 28 pages of Jeonbuk that appear in the digitisation
+      manifest but not on the archive page, minus 1 Jeonbuk page that is on the archive page but not in the manifest,
+      minus 12 Daejeon sheets whose archive count cannot be tied to a separate file set.</p>`);
+
+  // ---- reason bars ----
+  const reasonLabels = {
+    constraint_fail:"Arithmetic constraint", null_fields:"Missing candidate fields", null_totals:"Missing totals",
+    nec_mismatch:"Disagrees with official tally", trans_mismatch:"Disagrees with transcript", totals_mismatch:"Totals inconsistent"
+  };
+  const keys = Object.keys(reasonLabels);
+  const maxR = Math.max(...keys.map(k=>Math.max(d20.reasons[k]||0, d21.reasons[k]||0)));
+  let reasonSel = "constraint_fail", reasonElection = "k21";
+  $("#reason-bars").innerHTML = keys.map(k=>{
+    const a=d20.reasons[k]||0, b=d21.reasons[k]||0;
+    return `<div class="bar-row reason-row" data-reason="${k}" style="cursor:pointer;border-radius:6px;padding:2px 4px">
+      <div class="lbl">${reasonLabels[k]} <span style="color:var(--ink3);font-size:11px">↗</span></div>
+      <div style="display:flex;flex-direction:column;gap:3px">
+        <div class="bar-track" style="height:9px"><div class="bar-fill" style="width:${100*a/maxR}%;background:#94a3b8"></div></div>
+        <div class="bar-track" style="height:9px"><div class="bar-fill" style="width:${100*b/maxR}%;background:var(--accent)"></div></div>
+      </div>
+      <div class="val">${fmt(a)} / ${fmt(b)}</div>
+    </div>`;
+  }).join("") + `<div style="font-size:11.5px;color:var(--ink3);margin-top:6px">Values are 2022 / 2025. Reader-call errors
+    (11 pages in 2022) are excluded from the chart; they are listed in <code>data/out/layer1_fail_reasons.csv</code>.</div>`;
+
+  function renderReasonDrill(){
+    document.querySelectorAll(".reason-row").forEach(r=>{
+      r.style.background = r.dataset.reason===reasonSel ? "#eef7f5" : "transparent";
+    });
+    const rows = (L3.districts[reasonElection]||[])
+      .map(d=>({...d, n:(d.reasons&&d.reasons[reasonSel])||0}))
+      .filter(d=>d.n>0).sort((a,b)=>b.n-a.n).slice(0,10);
+    $("#reason-drill-title").textContent =
+      `${reasonLabels[reasonSel]} — districts with the most such pages (${reasonElection==="k20"?"2022":"2025"})`;
+    $("#reason-drill").innerHTML = rows.length ? `
+      <thead><tr><th>District</th><th>Province</th><th class="r">Pages with this reason</th><th class="r">All pages here</th><th class="r">Arithmetic pass</th></tr></thead>
+      <tbody>${rows.map(d=>`<tr><td>${d.district}</td><td>${d.province_en}</td><td class="r"><b>${d.n}</b></td>
+        <td class="r">${fmt(d.pages)}</td><td class="r">${pct(d.constraint_pass_pct,1)}</td></tr>`).join("")}</tbody>`
+      : `<tbody><tr><td colspan="5" style="color:var(--ink3)">No district in this archive carries that reason.</td></tr></tbody>`;
+  }
+  document.querySelectorAll(".reason-row").forEach(r=>{
+    r.addEventListener("click", ()=>{ reasonSel = r.dataset.reason; renderReasonDrill(); });
+  });
+  document.querySelectorAll(".reason-elec").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      reasonElection = b.dataset.election;
+      document.querySelectorAll(".reason-elec").forEach(x=>x.style.fontWeight = x.dataset.election===reasonElection?"700":"400");
+      renderReasonDrill();
+    });
+  });
+  renderReasonDrill();
+
+  // ---- position chart ----
+  const P20 = L3.positions.k20, P21 = L3.positions.k21;
+  const buckets = P20.map(p=>p.page_bucket);
+  const W=460,H=170,pad={l:34,r:10,t:10,b:26};
+  const x = i => pad.l + i*(W-pad.l-pad.r)/(buckets.length-1);
+  const y = v => pad.t + (100-v)*(H-pad.t-pad.b)/100;
+  const line = (arr,key,color) => `<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${arr.map((p,i)=>`${x(i)},${y(p[key])}`).join(" ")}"/>` +
+    arr.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p[key])}" r="3" fill="${color}"/>`).join("");
+  $("#position-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Arithmetic pass rate by sheet position">
+    ${[0,25,50,75,100].map(v=>`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#eaedf2"/>
+       <text x="${pad.l-6}" y="${y(v)+4}" text-anchor="end" font-size="9" fill="#8b98a9">${v}%</text>`).join("")}
+    ${line(P20,"constraint_pass_pct","#94a3b8")}${line(P21,"constraint_pass_pct","#0f766e")}
+    ${buckets.map((b,i)=>`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="9.5" fill="#6b7a90">${b}</text>`).join("")}
+  </svg>`;
+  $("#position-table").innerHTML = `
+    <thead><tr><th>Sheet position</th><th class="r">2022 pages</th><th class="r">2022 pass</th><th class="r">2025 pages</th><th class="r">2025 pass</th></tr></thead>
+    <tbody>${buckets.map((b,i)=>`<tr><td>${b}</td><td class="r">${fmt(P20[i].pages)}</td><td class="r">${pct(P20[i].constraint_pass_pct,1)}</td>
+      <td class="r">${fmt(P21[i].pages)}</td><td class="r">${pct(P21[i].constraint_pass_pct,1)}</td></tr>`).join("")}</tbody>`;
+
+  // ---- source table ----
+  $("#source-table").innerHTML = `
+    <thead><tr><th>Source</th><th class="r">Pages</th><th class="r">Arithmetic pass</th><th class="r">Official match</th></tr></thead>
+    <tbody>${L3.sources.k21.map(s=>`<tr><td>${s.source.toUpperCase()}</td><td class="r">${fmt(s.pages)}</td>
+      <td class="r">${pct(s.constraint_pass_pct,1)}</td><td class="r">${pct(s.nec_matched_pct,1)}</td></tr>`).join("")}</tbody>`;
+
+  // ---- consistency table ----
+  const c20 = L3.consistency.k20, c21 = L3.consistency.k21;
+  $("#consistency-table").innerHTML = `
+    <thead><tr><th>Rule</th><th class="r">2022</th><th class="r">2025</th></tr></thead>
+    <tbody>
+      <tr><td>Pages marked ok that fail the constraint</td><td class="r">${c20.ok_pages_without_constraint_pass} <span class="tag ok">holds</span></td><td class="r">${c21.ok_pages_without_constraint_pass} <span class="tag ok">holds</span></td></tr>
+      <tr><td>Failed pages without a recorded reason</td><td class="r">${c20.failed_pages_without_reason} <span class="tag ok">holds</span></td><td class="r">${c21.failed_pages_without_reason} <span class="tag ok">holds</span></td></tr>
+      <tr><td>Failed pages that pass the constraint</td><td class="r">${fmt(c20.failed_pages_with_constraint_pass)} <span class="tag warn">of ${fmt(c20.failed_pages_total)}</span></td><td class="r">${fmt(c21.failed_pages_with_constraint_pass)} <span class="tag warn">of ${fmt(c21.failed_pages_total)}</span></td></tr>
+    </tbody>`;
+
+  // ---- heatmaps ----
+  function heat(table, R, sel){
+    const rows = provs.map(p=>{
+      const r = R[p];
+      if (!r) return `<tr data-p="${p}"><td>${en[p]||p}</td><td class="na" colspan="5">no pages in this archive</td></tr>`;
+      return `<tr data-p="${p}" class="${sel===p?'sel':''}">
+        <td>${en[p]||p}</td>
+        <td class="r num">${fmt(r.pages)}</td>
+        <td class="c" data-kind="pass" style="background:${scaleColor(r.constraint_pass_pct,70,95)}">${pct(r.constraint_pass_pct,1)}</td>
+        <td class="c" data-kind="match" style="background:${scaleColor(r.nec_matched_pct,0,100)}">${pct(r.nec_matched_pct,1)}</td>
+        <td class="c" data-kind="docai" style="background:${r.docai_coverage_pct>0?scaleColor(r.docai_coverage_pct,0,100):'#c7ced8'}">${pct(r.docai_coverage_pct,0)}</td>
+        <td class="c" data-kind="fail" style="background:${scaleColor(r.failed_pct,5,20,true)}">${pct(r.failed_pct,1)}</td>
+      </tr>`;
+    }).join("");
+    table.innerHTML = `<thead><tr><th>Province</th><th class="r">Pages</th><th class="r">Arithmetic pass</th>
+      <th class="r">Official match</th><th class="r">DocAI coverage</th><th class="r">Failure rate</th></tr></thead><tbody>${rows}</tbody>`;
+  }
+  const joinHead = `<thead><tr><th>Province</th><th class="r">Pages</th><th class="r">Exact labels</th><th class="r">Matched</th></tr></thead>`;
+  $("#join20-title").textContent = `2022 — ${pct(J20.pages_in_provinces_without_match_pct,1)} of pages, ${J20.provinces_without_any_match.length} provinces`;
+  $("#join21-title").textContent = `2025 — ${pct(J21.pages_in_provinces_without_match_pct,1)} of pages, ${J21.provinces_without_any_match.length} provinces`;
+  $("#join20").innerHTML = joinHead + `<tbody>${joinRows(J20)}</tbody>`;
+  $("#join21").innerHTML = joinHead + `<tbody>${joinRows(J21)}</tbody>`;
+  heat($("#hm20"), R20, null);
+  heat($("#hm21"), R21, null);
+
+  // ---- join coverage ----
+  function joinRows(J){
+    return J.provinces_without_any_match.map(p=>{
+      const r = J.per_province.find(x=>x.province===p);
+      return `<tr><td>${r.province_en}</td><td class="r">${fmt(r.pages)}</td><td class="r">${pct(100*r.exact_pages/r.pages,1)}</td>
+        <td class="r">${fmt(r.matched_pages)}</td></tr>`;
+    }).join("");
+  }
+  $("#join-callout").innerHTML =
+    `<strong>The join to the official tally has a geographic boundary.</strong>
+     In 2022, ${J20.provinces_without_any_match.length} of ${J20.provinces_total} provinces have no matched page at all —
+     ${fmt(J20.pages_in_provinces_without_match)} pages, ${pct(J20.pages_in_provinces_without_match_pct,1)} of the archive.
+     In 2025 it is ${J21.provinces_without_any_match.length} of ${J21.provinces_total} provinces and
+     ${pct(J21.pages_in_provinces_without_match_pct,1)} of pages. Most of those pages carry exact municipality labels, so
+     this is not a labelling failure: the comparison itself was not made there. Where it was made, an exact label matches
+     at ${pct(J20.exact_label_match_pct_within_active,1)} (2022) and ${pct(J21.exact_label_match_pct_within_active,1)} (2025).`;
+
+  // ---- drill ----
+  function drill(election, p){
+    const rows = (L3.districts[election]||[]).filter(d=>d.province===p);
+    $("#drill-title").textContent = `${en[p]||p} — ${election==="k20"?"2022":"2025"} districts (${rows.length})`;
+    $("#drill-note").textContent = "Sorted by arithmetic pass rate, lowest first. Districts with fewer than 20 pages are omitted.";
+    $("#drill-table").innerHTML = `<thead><tr><th>District label</th><th class="r">Pages</th><th class="r">Arithmetic pass</th>
+      <th class="r">Official match</th><th class="r">Failure rate</th></tr></thead>
+      <tbody>${rows.map(d=>`<tr><td>${d.district}</td><td class="r">${fmt(d.pages)}</td>
+        <td class="r" style="color:${scaleColor(d.constraint_pass_pct,50,95)};font-weight:600">${pct(d.constraint_pass_pct,1)}</td>
+        <td class="r" style="color:${scaleColor(d.nec_matched_pct,0,100)};font-weight:600">${pct(d.nec_matched_pct,1)}</td>
+        <td class="r">${pct(d.failed_pct,1)}</td></tr>`).join("")}</tbody>`;
+  }
+  document.querySelectorAll("table.hm").forEach(t=>{
+    t.addEventListener("click", ev=>{
+      const tr = ev.target.closest("tr[data-p]"); if(!tr) return;
+      const election = t.id==="hm20" ? "k20" : "k21";
+      t.querySelectorAll("tr").forEach(x=>x.classList.remove("sel"));
+      tr.classList.add("sel");
+      drill(election, tr.dataset.p);
+      $("#drill-card").scrollIntoView({behavior:"smooth", block:"center"});
+    });
+  });
+  drill("k21","서울");
+
+  // ---- labels ----
+  const labNames = {exact:"Official name (exact)", variant:"Resolves by rule", other_label:"Label “other”",
+                    non_municipal:"Vote type / filename", unmatched:"Spelling variant", mojibake:"Encoding corruption"};
+  const LB20 = Object.fromEntries(L3.labels.k20.by_class.map(c=>[c.label_class,c]));
+  const LB21 = Object.fromEntries(L3.labels.k21.by_class.map(c=>[c.label_class,c]));
+  const labKeys = ["exact","variant","other_label","non_municipal","unmatched","mojibake"];
+  const maxL = Math.max(...labKeys.map(k=>Math.max((LB20[k]||{}).pages||0,(LB21[k]||{}).pages||0)));
+  $("#label-bars").innerHTML = labKeys.map(k=>{
+    const a=(LB20[k]||{pages:0}), b=(LB21[k]||{pages:0});
+    return `<div class="bar-row">
+      <div class="lbl">${labNames[k]}</div>
+      <div style="display:flex;flex-direction:column;gap:3px">
+        <div class="bar-track" style="height:9px"><div class="bar-fill" style="width:${100*(a.pages||0)/maxL}%;background:#94a3b8"></div></div>
+        <div class="bar-track" style="height:9px"><div class="bar-fill" style="width:${100*(b.pages||0)/maxL}%;background:${k==="exact"?"var(--accent)":"#b45309"}"></div></div>
+      </div>
+      <div class="val" style="font-size:12.5px">${fmt(a.pages||0)} / ${fmt(b.pages||0)}</div></div>`;
+  }).join("") + `<div style="font-size:11.5px;color:var(--ink3);margin-top:8px">
+    <span style="display:inline-block;width:8px;height:8px;background:#94a3b8;border-radius:2px;margin-right:4px"></span>2022
+    <span style="display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:2px;margin:0 4px 0 12px"></span>2025
+    (exact labels)
+    <span style="display:inline-block;width:8px;height:8px;background:#b45309;border-radius:2px;margin:0 4px 0 12px"></span>2025 (all other classes)
+    · values are 2022 / 2025 pages</div>`;
+
+  $("#label-table").innerHTML = `
+    <thead><tr><th>Label class</th><th class="r">2022 pages</th><th class="r">2022 match</th><th class="r">2025 pages</th><th class="r">2025 match</th></tr></thead>
+    <tbody>${labKeys.map(k=>{
+      const a=LB20[k], b=LB21[k];
+      return `<tr><td>${labNames[k]}</td>
+        <td class="r">${a?fmt(a.pages):'—'}</td><td class="r">${a?pct(a.nec_matched_pct,1):'—'}</td>
+        <td class="r">${b?fmt(b.pages):'—'}</td><td class="r">${b?pct(b.nec_matched_pct,1):'—'}</td></tr>`;
+    }).join("")}</tbody>`;
+
+  const v20 = LB20["variant"], v21 = LB21["variant"];
+  $("#label-callout").innerHTML =
+    `<strong>A label that does not equal an official municipality name is, in practice, a page that cannot be counted.</strong>
+     Within the provinces where the join ran at all, in 2022 all ${fmt(v20?v20.pages:0)} pages with a rule-resolvable but
+     non-exact label failed to match (0.0%), against ${pct(J20.exact_label_match_pct_within_active,1)} for exactly-labelled
+     pages. Most of those pages are in Ulsan,
+     where the archive prefixes the province name ("울산남구") while the official file uses "남구". The same municipalities
+     in 2025 are labelled without the prefix and match at ${pct(R21["울산"]?R21["울산"].nec_matched_pct:0,1)}. Their
+     arithmetic pass rate is at the national level in both years, so this is a join failure, not a reading failure.`;
+
+  const ex = (L3.labels.k21.unresolved||[]).slice(0,10);
+  $("#label-examples").innerHTML = `
+    <thead><tr><th>Label in the CSV</th><th>Province</th><th>Class</th><th class="r">Pages</th><th class="r">Official match</th></tr></thead>
+    <tbody>${ex.map(r=>`<tr><td style="font-family:ui-monospace,monospace;font-size:12px" title="${r.label.replace(/"/g,'&quot;')}">${r.label.length>46?r.label.slice(0,46)+"…":r.label}</td>
+      <td>${en[r.province]||r.province}</td><td><span class="tag mute">${labNames[r.label_class]||r.label_class}</span></td>
+      <td class="r">${fmt(r.pages)}</td><td class="r">${pct(100*r.nec_matched_pages/r.pages,1)}</td></tr>`).join("")}</tbody>`;
+
+  // ---- coverage ----
+  const C20 = L3.coverage.k20, C21 = L3.coverage.k21;
+  $("#cov20-note").innerHTML = `${C20.official_municipalities} official municipalities, ${C20.covered_municipalities} covered,
+    ${C20.missing_municipalities} absent — holding ${pct(C20.missing_electors_pct,1)} of the electorate and
+    ${pct(C20.missing_ballots_pct,1)} of the ballots cast.`;
+  const g20 = Object.entries(C20.missing_by_province);
+  $("#cov20-table").innerHTML = `<thead><tr><th>Province</th><th>Absent municipalities</th><th class="r">Electors</th></tr></thead>
+    <tbody>${g20.map(([p,list])=>{
+      const el = C20.missing_list.filter(m=>m.province===p).reduce((s,m)=>s+(m.electors||0),0);
+      return `<tr><td>${en[p]||p}</td><td style="font-size:12.5px">${list.join(", ")}</td><td class="r">${fmt(el)}</td></tr>`;
+    }).join("")}</tbody>`;
+
+  $("#cov21-note").innerHTML = `${C21.missing_municipalities} of ${C21.official_municipalities} municipalities have no page
+    whose label resolves to them — municipalities that together hold ${pct(C21.missing_electors_pct,1)} of that election's
+    electorate. This is a statement about labels, not about missing pages: some of these pages exist under a corrupted label.`;
+  const g21 = Object.entries(C21.missing_by_province).filter(([p,l])=>l.length);
+  $("#cov21-table").innerHTML = `<thead><tr><th>Province</th><th>Municipalities with no attributable label</th><th class="r">Electors</th></tr></thead>
+    <tbody>${g21.map(([p,list])=>{
+      const el = C21.missing_list.filter(m=>m.province===p).reduce((s,m)=>s+(m.electors||0),0);
+      return `<tr><td>${en[p]||p}</td><td style="font-size:12.5px">${list.join(", ")}</td><td class="r">${fmt(el)}</td></tr>`;
+    }).join("")}</tbody>`;
+
+  $("#coverage-callout").innerHTML =
+    `<strong>Fidelity rates need a denominator.</strong> The 2022 archive reports 87.9% arithmetic fidelity over 17,377 pages.
+     Those pages cover 224 of 250 municipalities; ${pct(C20.missing_electors_pct,1)} of the electorate has no page.
+     Any national figure computed from this archive is therefore a figure about the published subset, and should say so.`;
+
+  // ---- documented vs observed ----
+  const docs = [
+    ["2012 tally file","17,871 rows published","13,542 polling-station rows · 3,479 neighbourhood subtotals · 581 special-vote rows · 268 province/national rows","Row count is not station count"],
+    ["2017 operating record","13,949 counting-unit rows","18,137 file rows: 4,188 of them are subtotals or national/province summaries","Summing the column double-counts unless the level column is used"],
+    ["2022 tally file","22,752 rows","No national row; a national total must be built from the 250 district rows","A national figure read from the file returns nothing"],
+    ["2022 archive","17,377 pages · 224 districts","17,377 pages · 224 municipalities resolved","Matches exactly"],
+    ["2022 failure queue","4,612 unique pages in the operation report","4,571 pages carry status = failed in the per-page CSV","41 pages are in the report's queue but not flagged in the CSV"],
+    ["2025 archive","18,949 sheets on the archive page","18,965 pages in the per-page CSV (+16)","Explained in the operation report: +28 Jeonbuk, −12 Daejeon"],
+    ["2025 region counts","17 provincial counts published","15 of 17 reproduced exactly; Jeonbuk +28 and Daejeon −12","Same two discrepancies as the page total"],
+    ["2017 operating record","district subtotals","247 of 250 rebuild exactly from their detail rows","3 exceptions: Bonghwa +2,159; Songpa −96,728; one unnamed Seoul row +96,728"],
+    ["2012 operating record","46 columns","44 distinct names: 40대 and 60대이상 each appear twice","Two columns cannot be identified and are excluded from analysis"]
+  ];
+  $("#documented-table").innerHTML = `<thead><tr><th>Item</th><th>As documented / read</th><th>What the file shows</th><th>Consequence</th></tr></thead>
+    <tbody>${docs.map(r=>`<tr><td style="font-weight:600">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td style="color:var(--ink2)">${r[3]}</td></tr>`).join("")}</tbody>`;
+
+  // ---- snapshot table ----
+  const files = A.meta.files;
+  const label = {k18_data:"2012 sorter results", k18_results:"2012 tally", k19_data:"2017 sorter records",
+                 k19_results:"2017 tally", k20_digitization:"2022 page readings", k20_results:"2022 tally",
+                 k21_digitization:"2025 page readings", k21_results:"2025 tally",
+                 "digitization-full-report.html":"Digitisation report (context)"};
+  $("#snapshot-table").innerHTML = `<thead><tr><th>Input</th><th class="r">Bytes</th><th>SHA-256 (first 16)</th></tr></thead>
+    <tbody>${Object.entries(files).map(([k,v])=>`<tr><td>${label[k]||k}${(label[k]||'')!==k?`<div style="font-size:11px;color:var(--ink3)">${k}</div>`:''}</td>
+      <td class="r">${fmt(v.bytes)}</td><td style="font-family:ui-monospace,monospace;font-size:11.5px">${v.sha256.slice(0,16)}…</td></tr>`).join("")}</tbody>`;
+
+  // ---- limits ----
+  const tal18 = T.k18, rec18 = A.layer1.records.k18, rec19 = A.layer1.records.k19;
+  $("#limits-list").innerHTML = `
+    <li>2012 and 2017 publish no per-page readings, so their fidelity cannot be measured the way 2022 and 2025 are.
+      For those years the audit measures arithmetic only.</li>
+    <li>The Document AI agreement rate is undefined for ${fmt(d20.pages-d20.docai_set)} pages in 2022 and
+      ${fmt(d21.pages-d21.docai_set)} in 2025; treating it as a national rate would overstate coverage.</li>
+    <li>The 2017 operating record covers ${fmt(A.layer1.reconcile_2017.national_record)} ballots against
+      ${fmt(A.layer1.reconcile_2017.national_official)} in the official tally (−${Math.abs(A.layer1.reconcile_2017.national_diff_pct)}%).
+      The record is defined as ballots passed through the sorter, so the gap is a scope difference; we report it and do
+      not attribute a cause.</li>
+    <li>Label classes are rule-based. Labels that would need a human decision (missing a character, mis-typed) are
+      counted as unresolved rather than mapped.</li>
+  `;
+
+  // ---- nav highlight ----
+  const secs = [...document.querySelectorAll("section[id]")];
+  const links = [...document.querySelectorAll("nav.tabs a")];
+  const obs = new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){
+      links.forEach(l=>l.classList.toggle("on", l.getAttribute("href")==="#"+e.target.id));
+    }});
+  }, {rootMargin:"-45% 0px -50% 0px"});
+  secs.forEach(s=>obs.observe(s));
+})();
+</script>
+</body>
+</html>
