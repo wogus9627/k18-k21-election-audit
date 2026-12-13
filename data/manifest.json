@@ -1,0 +1,60 @@
+{
+  "retrieved_at_utc": "2026-12-13T09:53:09Z",
+  "source": "Electoral Insights Hub public archives (storage.googleapis.com)",
+  "files": {
+    "k18_data.csv": {
+      "url": "https://storage.googleapis.com/k18-archive/data.csv",
+      "bytes": 118308,
+      "sha256": "82517e66ae087ccb966bd86d6bf2d04d27a2e1b42368f0a078e932c5561ad438",
+      "data_rows": 251
+    },
+    "k18_results.csv": {
+      "url": "https://storage.googleapis.com/k18-archive/results/results.csv",
+      "bytes": 1628573,
+      "sha256": "e8d164417bca2f17ea1d335df3718754e92281847af7e9dc95c2a3be9ef33e84",
+      "data_rows": 17871
+    },
+    "k19_data.csv": {
+      "url": "https://storage.googleapis.com/k19-archive/data.csv",
+      "bytes": 3052034,
+      "sha256": "395d4b3b1e43ae201b08960cd27cb2b7d9213fa626128c749da5441044d0e101",
+      "data_rows": 18137
+    },
+    "k19_results.csv": {
+      "url": "https://storage.googleapis.com/k19-archive/results/results.csv",
+      "bytes": 2411359,
+      "sha256": "8ed6558f1198d9892d9db467a8faf58f6fbc7afdce6c50244384f59f4efaed5a",
+      "data_rows": 22214
+    },
+    "k20_digitization.csv": {
+      "url": "https://storage.googleapis.com/k20-tally-archive/results/digitization.csv",
+      "bytes": 2978317,
+      "sha256": "e188a1c9df8c20947ce44670486d874693d1ffc397f4b04690bd76dafeeb7f16",
+      "data_rows": 17377
+    },
+    "k20_results.csv": {
+      "url": "https://storage.googleapis.com/k20-tally-archive/results/results.csv",
+      "bytes": 2166231,
+      "sha256": "720b6f4ff0e49dc786f030c2f263d68b6aac2eb5307cfb365164cb6f403c21e0",
+      "data_rows": 22752
+    },
+    "k21_digitization.csv": {
+      "url": "https://storage.googleapis.com/k21-tally-archive/results/digitization.csv",
+      "bytes": 3216585,
+      "sha256": "7e553caaa47b5efcad7508e3c73a97cc2608a30eb9a39f03a416c160bcbc9b9c",
+      "data_rows": 18965
+    },
+    "k21_results.csv": {
+      "url": "https://storage.googleapis.com/k21-tally-archive/results/results.csv",
+      "bytes": 1899735,
+      "sha256": "d57828bbb2f24233b7e337c657e67ee999322ded18187ca0b4685a608490cb7e",
+      "data_rows": 22686
+    },
+    "digitization-full-report.html": {
+      "url": "https://storage.googleapis.com/k21-tally-archive/digitization-full-report.html",
+      "bytes": 16084,
+      "sha256": "613c111b5315a2ea6751d4c6a63148cfe4fcebcad72e9a46274c9811b8312af3",
+      "data_rows": null
+    }
+  }
+}
